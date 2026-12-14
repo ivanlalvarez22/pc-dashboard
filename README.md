@@ -3,6 +3,9 @@
 Dashboard de hardware y diagnostico para Windows (solo lectura).  
 Impulsado por [Estero Software](https://instagram.com/estero.soft)
 
+PC DASH **no modifica** BIOS, registro, servicios, drivers ni configuraciones.  
+WinSAT formal y WinUtil se usan **aparte** (o como puente opcional al final del scan).
+
 ## Dashboard completo
 
 ```powershell
@@ -45,4 +48,55 @@ powershell -ExecutionPolicy Bypass -File .\PC-Dashboard.ps1 -ExportHtml
 powershell -ExecutionPolicy Bypass -File .\PC-Dashboard.ps1 -Full -ExportHtml
 ```
 
-`-Full` agrega BitLocker, programas de inicio y temps LHM (mas lento).
+`-Full` agrega BitLocker, programas de inicio y temps LHM (mas lento).  
+`-NoWinUtilPrompt` omite la pregunta final para abrir WinUtil.
+
+---
+
+## WinSAT (aparte del dashboard)
+
+PC DASH **lee** el ultimo assessment (`Get-CimInstance Win32_WinSAT`) si existe.  
+**No** ejecuta el benchmark formal (stress, varios minutos, requiere admin).
+
+### Regenerar el assessment (Admin)
+
+Abrí **PowerShell como Administrador** y corre:
+
+```powershell
+winsat formal
+```
+
+Cuando termine, lee los scores:
+
+```powershell
+Get-CimInstance Win32_WinSAT
+```
+
+Luego volvé a correr PC DASH: el informe mostrará CPU / Memoria / Graficos / D3D / Disco y el indice WEI (SPR).
+
+### Solo lectura rapida
+
+```powershell
+Get-CimInstance Win32_WinSAT | Select-Object WinSPRLevel, CPUScore, MemoryScore, GraphicsScore, D3DScore, DiskScore
+```
+
+---
+
+## WinUtil (puente ligero / opcional)
+
+[Chris Titus Tech WinUtil](https://github.com/ChrisTitusTech/winutil) aplica tweaks, installs y fixes.  
+PC DASH **recomienda** un preset segun el score/hallazgos y puede **abrir** WinUtil; no aplica cambios por su cuenta.
+
+### Al final del dashboard
+
+Si corre en consola interactiva, pregunta si queres abrir WinUtil como Administrador.  
+Preset tipico: `Minimal` (score alto) o `Standard` (pendientes). Evita `Advanced` a ciegas.
+
+### Manual (Admin)
+
+```powershell
+irm https://christitus.com/win | iex
+```
+
+Antes de aplicar tweaks: crear un punto de restauracion.  
+Flujo recomendado: **medir (PC DASH) → decidir → aplicar (WinUtil) → volver a medir**.

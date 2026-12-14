@@ -1,12 +1,13 @@
 ﻿#Requires -Version 5.1
 
 # ================================================================
-# PC DASH v2.3.1
+# PC DASH v2.4.0
 # Hardware & Diagnostics Dashboard
 # Impulsado por Estero Software
 #
 # SOLO LECTURA
 # No modifica BIOS, registro, servicios, drivers ni configuraciones.
+# WinSAT formal y WinUtil se ejecutan aparte (ver README / menu final).
 # ================================================================
 
 param(
@@ -15,7 +16,8 @@ param(
     [switch]$Export,
     [switch]$ExportHtml,
     [switch]$NoBaseline,
-    [switch]$Full
+    [switch]$Full,
+    [switch]$NoWinUtilPrompt
 )
 
 # ================================================================
@@ -23,10 +25,12 @@ param(
 # ================================================================
 
 $ErrorActionPreference = "SilentlyContinue"
-$Script:Version = "2.3.1"
+$Script:Version = "2.4.0"
 $Script:Brand = "Estero Software"
 $Script:InstagramUrl = "https://instagram.com/estero.soft"
 $Script:WebsiteUrl = "https://esterosoft.vercel.app/"
+$Script:WinUtilUrl = "https://christitus.com/win"
+$Script:WinUtilRepo = "https://github.com/ChrisTitusTech/winutil"
 # Logo embebido (data URI) — Instagram CDN bloquea hotlink (CORP / NotSameOrigin)
 $Script:LogoDataUri = "data:image/jpeg;base64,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"
 
@@ -36,16 +40,18 @@ $Script:ExportTxt = [bool]$Export
 $Script:ExportHtml = [bool]$ExportHtml
 $Script:SaveBaseline = -not $NoBaseline
 $Script:Full = [bool]$Full
+$Script:NoWinUtilPrompt = [bool]$NoWinUtilPrompt
 
 # Compat: flags tambien desde $args (irm|iex / llamadas raras)
 foreach ($Arg in $args) {
     switch -Regex ([string]$Arg) {
-        '^--?(Quiet|quiet|q)$'       { $Script:Quiet = $true }
-        '^--?(Json|json|j)$'         { $Script:Json = $true }
-        '^--?(Export|export)$'       { $Script:ExportTxt = $true }
-        '^--?(ExportHtml|html)$'     { $Script:ExportHtml = $true }
-        '^--?(NoBaseline)$'          { $Script:SaveBaseline = $false }
-        '^--?(Full|full)$'           { $Script:Full = $true }
+        '^--?(Quiet|quiet|q)$'              { $Script:Quiet = $true }
+        '^--?(Json|json|j)$'                { $Script:Json = $true }
+        '^--?(Export|export)$'              { $Script:ExportTxt = $true }
+        '^--?(ExportHtml|html)$'            { $Script:ExportHtml = $true }
+        '^--?(NoBaseline)$'                 { $Script:SaveBaseline = $false }
+        '^--?(Full|full)$'                  { $Script:Full = $true }
+        '^--?(NoWinUtilPrompt|nowinutil)$'  { $Script:NoWinUtilPrompt = $true }
     }
 }
 
@@ -489,9 +495,36 @@ $CollectTasks = [ordered]@{
             UseLhmPlaceholder = $useLhm
         }
     }
+    WinSAT = {
+        $ErrorActionPreference = "SilentlyContinue"
+        $ws = $null
+        try { $ws = Get-CimInstance Win32_WinSAT } catch { $ws = $null }
+
+        $cpuS = $null; $memS = $null; $gfxS = $null; $d3dS = $null; $diskS = $null; $spr = $null
+        if ($ws) {
+            try { $cpuS = [double]$ws.CPUScore } catch {}
+            try { $memS = [double]$ws.MemoryScore } catch {}
+            try { $gfxS = [double]$ws.GraphicsScore } catch {}
+            try { $d3dS = [double]$ws.D3DScore } catch {}
+            try { $diskS = [double]$ws.DiskScore } catch {}
+            try { $spr = [double]$ws.WinSPRLevel } catch {}
+        }
+
+        $has = ($null -ne $spr -and $spr -gt 0)
+
+        [PSCustomObject]@{
+            Assessed       = $has
+            WinSPRLevel    = $spr
+            CPUScore       = $cpuS
+            MemoryScore    = $memS
+            GraphicsScore  = $gfxS
+            D3DScore       = $d3dS
+            DiskScore      = $diskS
+        }
+    }
 }
 
-$Parallel = Invoke-ParallelCollect -Tasks $CollectTasks -Throttle 7
+$Parallel = Invoke-ParallelCollect -Tasks $CollectTasks -Throttle 8
 Show-CollectProgress 55 "Casi listo, organizando datos..."
 
 $Core = $Parallel["Core"] | Select-Object -First 1
@@ -502,6 +535,7 @@ $Sec = $Parallel["Security"] | Select-Object -First 1
 $Lic = $Parallel["License"] | Select-Object -First 1
 $ProcPack = $Parallel["Processes"] | Select-Object -First 1
 $TempPack = $Parallel["Temp"] | Select-Object -First 1
+$WinSATPack = $Parallel["WinSAT"] | Select-Object -First 1
 
 $OS = $Core.OS
 $CPU = $Core.CPU
@@ -537,6 +571,20 @@ $CPUTemp = $TempPack.CPUTemp
 $CPUTempNum = $TempPack.CPUTempNum
 $GPUTemp = $TempPack.GPUTemp
 $TempSource = $TempPack.TempSource
+
+$WinSATAssessed = [bool]$WinSATPack.Assessed
+$WinSATSPR = $WinSATPack.WinSPRLevel
+$WinSATCPU = $WinSATPack.CPUScore
+$WinSATMem = $WinSATPack.MemoryScore
+$WinSATGfx = $WinSATPack.GraphicsScore
+$WinSATD3D = $WinSATPack.D3DScore
+$WinSATDisk = $WinSATPack.DiskScore
+
+function Format-WinSATScore {
+    param([object]$Value)
+    if ($null -eq $Value -or [double]$Value -le 0) { return "N/D" }
+    return ("{0:N1}" -f [double]$Value)
+}
 
 # Opcionales lentos (-Full)
 $StartupApps = @()
@@ -778,6 +826,60 @@ elseif ($Score -ge 60) { $ScoreLabel = "ACEPTABLE"; $ScoreColor = "Yellow" }
 else { $ScoreLabel = "REQUIERE ATENCION"; $ScoreColor = "Red" }
 
 # ================================================================
+# RECOMENDACIONES WINUTIL (puente ligero — no aplica cambios)
+# ================================================================
+
+$WinUtilRecs = New-Object System.Collections.Generic.List[string]
+
+if ($Score -ge 90) {
+    $WinUtilPreset = "Minimal"
+    $WinUtilPresetWhy = "El equipo ya esta sano; conviene un perfil suave si queres tocar algo."
+}
+elseif ($Score -ge 60) {
+    $WinUtilPreset = "Standard"
+    $WinUtilPresetWhy = "Balance razonable para la mayoria de PCs con pendientes de soft/Windows."
+}
+else {
+    $WinUtilPreset = "Standard"
+    $WinUtilPresetWhy = "Hay varios pendientes; Standard primero. Evita Advanced a ciegas."
+}
+
+$WinUtilRecs.Add("Preset sugerido: $WinUtilPreset — $WinUtilPresetWhy") | Out-Null
+$WinUtilRecs.Add("PC DASH solo diagnostica. WinUtil (Chris Titus) aplica tweaks y requiere Administrador.") | Out-Null
+$WinUtilRecs.Add("Antes de tweaks: crear punto de restauracion. No uses 'optimizar todo' sin revisar.") | Out-Null
+
+foreach ($Hit in $ScoreDeductions) {
+    if ($Hit.Why -match "espacio|Poco espacio|Espacio C") {
+        $WinUtilRecs.Add("Disco: liberar espacio en C: (Storage Sense / limpiar apps). WinUtil no reemplaza ampliar disco.") | Out-Null
+    }
+    elseif ($Hit.Why -match "Reinicio pendiente") {
+        $WinUtilRecs.Add("Windows: reinicia antes de aplicar tweaks para cerrar updates pendientes.") | Out-Null
+    }
+    elseif ($Hit.Why -match "RAM casi|CPU muy cargada") {
+        $WinUtilRecs.Add("Rendimiento: revisar procesos en segundo plano y programas de inicio (WinUtil > Config).") | Out-Null
+    }
+    elseif ($Hit.Why -match "Defender|Firewall") {
+        $WinUtilRecs.Add("Seguridad: reactiva Defender/Firewall en Windows. No desactives protecciones con presets agresivos.") | Out-Null
+    }
+    elseif ($Hit.Why -match "Temperatura|RAM bajo perfil|TPM|Secure Boot") {
+        $WinUtilRecs.Add("Hardware/BIOS: '$($Hit.Why)' — esto no lo arregla WinUtil; sigue el fix del score.") | Out-Null
+    }
+}
+
+if ($Script:Full -and $StartupApps.Count -ge 12) {
+    $WinUtilRecs.Add("Inicio: $($StartupApps.Count) entradas detectadas — conviene depurar startup en WinUtil / Administrador de tareas.") | Out-Null
+}
+
+if (-not $WinSATAssessed) {
+    $WinUtilRecs.Add("WinSAT: no hay assessment previo. Para medirlo aparte (admin): winsat formal  →  luego Get-CimInstance Win32_WinSAT") | Out-Null
+}
+elseif ($null -ne $WinSATDisk -and [double]$WinSATDisk -gt 0 -and [double]$WinSATDisk -lt 6.5) {
+    $WinUtilRecs.Add("WinSAT disco bajo ($(Format-WinSATScore $WinSATDisk)): revisar salud SSD/HDD y espacio libre; no es un 'tweak' de WinUtil.") | Out-Null
+}
+
+$WinUtilRecs = @($WinUtilRecs | Select-Object -Unique)
+
+# ================================================================
 # BASELINE (comparar con ultimo scan)
 # ================================================================
 
@@ -865,6 +967,23 @@ $ReportObject = [ordered]@{
     scoreLabel    = $ScoreLabel
     scoreNotes    = @($ScoreNotes)
     baselineDiffs = @($BaselineDiffs)
+    winsat = [ordered]@{
+        assessed      = $WinSATAssessed
+        winSPRLevel   = $WinSATSPR
+        cpuScore      = $WinSATCPU
+        memoryScore   = $WinSATMem
+        graphicsScore = $WinSATGfx
+        d3dScore      = $WinSATD3D
+        diskScore     = $WinSATDisk
+        note          = "Solo lectura del ultimo assessment. Para regenerar: winsat formal (admin, aparte)."
+    }
+    winutil = [ordered]@{
+        suggestedPreset = $WinUtilPreset
+        recommendations = @($WinUtilRecs)
+        launchUrl       = $Script:WinUtilUrl
+        repoUrl         = $Script:WinUtilRepo
+        note            = "Puente ligero: PC DASH no aplica tweaks."
+    }
     windows = [ordered]@{
         caption = $OS.Caption
         version = $OS.Version
@@ -1235,6 +1354,23 @@ if ($Script:ConsoleUI) {
     Write-Info "Firewall" $FirewallStatus
     Write-Info "Reinicio pendiente" $RebootRequired
 
+    Write-Section "▣" "WINSAT (ultimo assessment)"
+    if ($WinSATAssessed) {
+        Write-Info "Indice WEI (SPR)" (Format-WinSATScore $WinSATSPR)
+        Write-Info "CPU" (Format-WinSATScore $WinSATCPU)
+        Write-Info "Memoria" (Format-WinSATScore $WinSATMem)
+        Write-Info "Graficos" (Format-WinSATScore $WinSATGfx)
+        Write-Info "Gaming (D3D)" (Format-WinSATScore $WinSATD3D)
+        Write-Info "Disco" (Format-WinSATScore $WinSATDisk)
+        Write-Host "  Tip: regenerar aparte con  winsat formal  (admin; tarda varios minutos)." -ForegroundColor DarkGray
+    }
+    else {
+        Write-Status "WinSAT" "Sin assessment previo (N/D)" "INFO"
+        Write-Host "  Para medirlo (PowerShell Admin, aparte del dashboard):" -ForegroundColor DarkGray
+        Write-Host "    winsat formal" -ForegroundColor White
+        Write-Host "    Get-CimInstance Win32_WinSAT" -ForegroundColor White
+    }
+
     Write-Section "▶" "TOP PROCESOS"
     Write-Host "  Por tiempo CPU (acumulado desde inicio del proceso):" -ForegroundColor DarkGray
     foreach ($P in $TopCPU) {
@@ -1326,6 +1462,26 @@ if ($Script:ConsoleUI) {
         if ($Score -ge 75) { "OK" } elseif ($Score -ge 60) { "WARN" } else { "BAD" }
     )
 
+    if ($WinSATAssessed) {
+        Write-Status "WinSAT SPR" (Format-WinSATScore $WinSATSPR) "INFO"
+    }
+    else {
+        Write-Status "WinSAT" "Sin assessment — ver README" "INFO"
+    }
+
+    Write-Title "OPTIMIZACION (WINUTIL — OPCIONAL)"
+    Write-Host ""
+    Write-Host "  Preset sugerido : " -NoNewline -ForegroundColor DarkGray
+    Write-Host $WinUtilPreset -ForegroundColor Cyan
+    Write-Host "  $($WinUtilPresetWhy)" -ForegroundColor DarkGray
+    Write-Host ""
+    foreach ($Rec in $WinUtilRecs) {
+        Write-Host "  • $Rec" -ForegroundColor White
+    }
+    Write-Host ""
+    Write-Host "  Lanzar WinUtil (admin):  irm $($Script:WinUtilUrl) | iex" -ForegroundColor DarkCyan
+    Write-Host "  Repo: $($Script:WinUtilRepo)" -ForegroundColor DarkGray
+
     Write-Title "RESUMEN DEL EQUIPO"
     Write-Host ""
     Write-Host "  CPU          : " -NoNewline -ForegroundColor DarkGray
@@ -1386,7 +1542,8 @@ if ($Script:ConsoleUI) {
     Write-Host ""
     Write-Host "  $($Script:InstagramUrl)" -ForegroundColor DarkCyan
     Write-Host ""
-    Write-Host "  Tip: -ExportHtml  |  -Export  |  -Quiet  |  -Json" -ForegroundColor DarkGray
+    Write-Host "  Tip: -ExportHtml  |  -Export  |  -Quiet  |  -Json  |  -Full  |  -NoWinUtilPrompt" -ForegroundColor DarkGray
+    Write-Host "  WinSAT formal (aparte, admin): winsat formal" -ForegroundColor DarkGray
     Write-Host ""
 }
 
@@ -1424,6 +1581,19 @@ Defender: $DefenderStatus
 Firewall: $FirewallStatus
 BitLocker C:: $BitLockerStatus
 Ethernet: $(if ($Ethernet) { $Ethernet.LinkSpeed } else { "N/D" })
+
+WINSAT (ultimo assessment, solo lectura):
+$(if ($WinSATAssessed) {
+  "SPR $(Format-WinSATScore $WinSATSPR) | CPU $(Format-WinSATScore $WinSATCPU) | Mem $(Format-WinSATScore $WinSATMem) | GFX $(Format-WinSATScore $WinSATGfx) | D3D $(Format-WinSATScore $WinSATD3D) | Disk $(Format-WinSATScore $WinSATDisk)"
+} else {
+  "Sin assessment. Regenerar aparte (admin): winsat formal  →  Get-CimInstance Win32_WinSAT"
+})
+
+WINUTIL (puente — no aplicado por PC DASH):
+Preset sugerido: $WinUtilPreset
+$(($WinUtilRecs | ForEach-Object { "- $_" }) -join "`n")
+Lanzar: irm $($Script:WinUtilUrl) | iex
+
 Sitio: $($Script:WebsiteUrl)
 Instagram: $($Script:InstagramUrl)
 
@@ -1583,6 +1753,31 @@ if ($Script:ExportHtml) {
     $BrandLink = '<a class="brand-link" href="' + (Escape-Html $Script:WebsiteUrl) + '" target="_blank" rel="noopener"><span class="brand-estero">Estero</span> <span class="brand-software">Software</span></a>'
     $ExpoStatus = if ($RAMConfigured -ge 6000) { "OK · DDR5-$RAMConfigured MT/s" } else { "Revisar · DDR5-$RAMConfigured MT/s" }
 
+    $WinSATHtml = if ($WinSATAssessed) {
+        @"
+      <div class="kv">
+        <span>Indice WEI (SPR)</span><span>$(Escape-Html (Format-WinSATScore $WinSATSPR))</span>
+        <span>CPU</span><span>$(Escape-Html (Format-WinSATScore $WinSATCPU))</span>
+        <span>Memoria</span><span>$(Escape-Html (Format-WinSATScore $WinSATMem))</span>
+        <span>Graficos</span><span>$(Escape-Html (Format-WinSATScore $WinSATGfx))</span>
+        <span>Gaming (D3D)</span><span>$(Escape-Html (Format-WinSATScore $WinSATD3D))</span>
+        <span>Disco</span><span>$(Escape-Html (Format-WinSATScore $WinSATDisk))</span>
+      </div>
+      <p class="muted" style="margin:12px 0 0;">Solo lectura del ultimo assessment. Para regenerar (Admin, aparte): <code>winsat formal</code> y luego <code>Get-CimInstance Win32_WinSAT</code>.</p>
+"@
+    } else {
+        @"
+      <p class="muted">Sin assessment previo. PC DASH no ejecuta <code>winsat formal</code> (stress / varios minutos).</p>
+      <p style="margin:8px 0 0;">En PowerShell <strong>Admin</strong>, aparte:</p>
+      <pre style="background:#f3f1ec;border:1px solid var(--line);border-radius:10px;padding:12px;overflow:auto;">winsat formal
+Get-CimInstance Win32_WinSAT</pre>
+"@
+    }
+
+    $WinUtilHtml = "<p><strong>Preset sugerido:</strong> $(Escape-Html $WinUtilPreset)</p><p class='muted'>$(Escape-Html $WinUtilPresetWhy)</p><ul>" + (
+        ($WinUtilRecs | ForEach-Object { "<li>" + (Escape-Html $_) + "</li>" }) -join ""
+    ) + "</ul><p class='muted'>PC DASH no aplica tweaks. WinUtil (Chris Titus) es opcional y requiere Administrador. Creá un punto de restauracion antes.</p><p><a href=`"$(Escape-Html $Script:WinUtilRepo)`" target=`"_blank`" rel=`"noopener`">Repo WinUtil</a> · lanzar: <code>irm $(Escape-Html $Script:WinUtilUrl) | iex</code></p>"
+
     $Map = @{
         "{{LOGO}}"        = $Script:LogoDataUri
         "{{VERSION}}"     = Escape-Html $Script:Version
@@ -1647,6 +1842,8 @@ if ($Script:ExportHtml) {
         "{{NET}}"         = $NetHtml
         "{{NET_DOWN}}"    = $NetDownHtml
         "{{STARTUP_SECTION}}" = $StartupSectionHtml
+        "{{WINSAT}}"      = $WinSATHtml
+        "{{WINUTIL}}"     = $WinUtilHtml
         "{{IG}}"          = Escape-Html $Script:InstagramUrl
         "{{WEB}}"         = Escape-Html $Script:WebsiteUrl
         "{{BRAND_LINK}}"  = $BrandLink
@@ -1899,6 +2096,16 @@ if ($Script:ExportHtml) {
 
     {{STARTUP_SECTION}}
 
+    <div class="card">
+      <h2><svg class="ico" viewBox="0 0 24 24"><path d="M4 19V5M4 19h16M8 15l3-4 3 2 4-6"/></svg>WinSAT (ultimo assessment)</h2>
+      {{WINSAT}}
+    </div>
+
+    <div class="card">
+      <h2><svg class="ico" viewBox="0 0 24 24"><path d="M12 3l2 6h6l-5 4 2 6-5-4-5 4 2-6-5-4h6z"/></svg>Optimizacion opcional (WinUtil)</h2>
+      {{WINUTIL}}
+    </div>
+
     <footer>
       <p>Impulsado por {{BRAND_LINK}}</p>
       <p><a href="{{WEB}}">esterosoft.vercel.app</a> · <a href="{{IG}}">instagram.com/estero.soft</a></p>
@@ -1924,4 +2131,55 @@ if ($Script:ExportHtml) {
             try { Start-Process $HtmlPath } catch {}
         }
     }
+}
+
+# ================================================================
+# PUENTE WINUTIL (opcional, interactivo — no aplica tweaks)
+# ================================================================
+
+if ($Script:ConsoleUI -and -not $Script:NoWinUtilPrompt) {
+    Write-Host ""
+    Write-Host "  ── Optimizacion opcional (WinUtil) ──────────────────────────" -ForegroundColor DarkCyan
+    Write-Host "  Preset sugerido: $WinUtilPreset" -ForegroundColor Cyan
+    Write-Host "  PC DASH no modifica el sistema. WinUtil es externo y requiere admin." -ForegroundColor DarkGray
+    Write-Host ""
+    Write-Host "  [S] Abrir WinUtil como Administrador" -ForegroundColor White
+    Write-Host "  [N] Salir sin abrir" -ForegroundColor DarkGray
+    Write-Host ""
+
+    $Answer = $null
+    try {
+        $Answer = Read-Host "  Abrir WinUtil ahora? (S/N)"
+    }
+    catch {
+        $Answer = "N"
+    }
+
+    if ($Answer -match '^(S|s|Y|y|Si|SI|si)$') {
+        Write-Host ""
+        Write-Host "  Abriendo WinUtil (UAC)... revisa el preset $WinUtilPreset y crea restore point." -ForegroundColor Yellow
+        $Launch = @"
+`$Host.UI.RawUI.WindowTitle = 'WinUtil · Chris Titus Tech'
+Write-Host 'PC DASH sugiere preset: $WinUtilPreset' -ForegroundColor Cyan
+Write-Host 'Creá un punto de restauracion antes de aplicar tweaks.' -ForegroundColor Yellow
+Write-Host ''
+irm $($Script:WinUtilUrl) | iex
+"@
+        $Encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($Launch))
+        try {
+            Start-Process -FilePath "powershell.exe" -Verb RunAs -ArgumentList @(
+                "-NoProfile", "-ExecutionPolicy", "Bypass", "-NoExit", "-EncodedCommand", $Encoded
+            ) | Out-Null
+            Write-Host "  WinUtil solicitado. Si cancelaste el UAC, corre manualmente:" -ForegroundColor DarkGray
+            Write-Host "  irm $($Script:WinUtilUrl) | iex" -ForegroundColor White
+        }
+        catch {
+            Write-Host "  No se pudo elevar. Ejecuta en PowerShell Admin:" -ForegroundColor Yellow
+            Write-Host "  irm $($Script:WinUtilUrl) | iex" -ForegroundColor White
+        }
+    }
+    else {
+        Write-Host "  OK — sin WinUtil. Cuando quieras: irm $($Script:WinUtilUrl) | iex" -ForegroundColor DarkGray
+    }
+    Write-Host ""
 }
