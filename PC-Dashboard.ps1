@@ -1,7 +1,7 @@
 ﻿#Requires -Version 5.1
 
 # ================================================================
-# PC DASH v2.4.0
+# PC DASH v2.4.1
 # Hardware & Diagnostics Dashboard
 # Impulsado por Estero Software
 #
@@ -25,7 +25,7 @@ param(
 # ================================================================
 
 $ErrorActionPreference = "SilentlyContinue"
-$Script:Version = "2.4.0"
+$Script:Version = "2.4.1"
 $Script:Brand = "Estero Software"
 $Script:InstagramUrl = "https://instagram.com/estero.soft"
 $Script:WebsiteUrl = "https://esterosoft.vercel.app/"
@@ -846,7 +846,18 @@ else {
 
 $WinUtilRecs.Add("Preset sugerido: $WinUtilPreset — $WinUtilPresetWhy") | Out-Null
 $WinUtilRecs.Add("PC DASH solo diagnostica. WinUtil (Chris Titus) aplica tweaks y requiere Administrador.") | Out-Null
-$WinUtilRecs.Add("Antes de tweaks: crear punto de restauracion. No uses 'optimizar todo' sin revisar.") | Out-Null
+$WinUtilRecs.Add("Antes de tweaks: crear punto de restauracion. No uses Advanced ni 'optimizar todo' a ciegas.") | Out-Null
+
+# Pasos cortos para aplicar el preset en WinUtil (GUI)
+$WinUtilSteps = @(
+    "1) Abrí PowerShell como Administrador y corre:  irm $($Script:WinUtilUrl) | iex"
+    "2) En WinUtil anda a la pestana Tweaks."
+    "3) Arriba toca el boton  $WinUtilPreset  (selecciona ese preset)."
+    "4) Creá / confirma punto de restauracion (si no aparece, crealo en Windows antes)."
+    "5) Abajo toca  Run Tweaks  y espera a que termine."
+    "6) Si pide reinicio, reinicia. Luego volvé a correr PC DASH para verificar."
+)
+$WinUtilAutoCmd = "& ([ScriptBlock]::Create((irm $($Script:WinUtilUrl)))) -Preset $WinUtilPreset"
 
 foreach ($Hit in $ScoreDeductions) {
     if ($Hit.Why -match "espacio|Poco espacio|Espacio C") {
@@ -980,6 +991,8 @@ $ReportObject = [ordered]@{
     winutil = [ordered]@{
         suggestedPreset = $WinUtilPreset
         recommendations = @($WinUtilRecs)
+        steps           = @($WinUtilSteps)
+        autoCommand     = $WinUtilAutoCmd
         launchUrl       = $Script:WinUtilUrl
         repoUrl         = $Script:WinUtilRepo
         note            = "Puente ligero: PC DASH no aplica tweaks."
@@ -1475,11 +1488,18 @@ if ($Script:ConsoleUI) {
     Write-Host $WinUtilPreset -ForegroundColor Cyan
     Write-Host "  $($WinUtilPresetWhy)" -ForegroundColor DarkGray
     Write-Host ""
-    foreach ($Rec in $WinUtilRecs) {
-        Write-Host "  • $Rec" -ForegroundColor White
+    Write-Host "  Como aplicar $WinUtilPreset (paso a paso):" -ForegroundColor Yellow
+    foreach ($Step in $WinUtilSteps) {
+        Write-Host "  $Step" -ForegroundColor White
     }
     Write-Host ""
-    Write-Host "  Lanzar WinUtil (admin):  irm $($Script:WinUtilUrl) | iex" -ForegroundColor DarkCyan
+    Write-Host "  Atajo (aplica el preset sin GUI, Admin):" -ForegroundColor DarkGray
+    Write-Host "  $WinUtilAutoCmd" -ForegroundColor DarkCyan
+    Write-Host ""
+    foreach ($Rec in $WinUtilRecs) {
+        Write-Host "  • $Rec" -ForegroundColor DarkGray
+    }
+    Write-Host ""
     Write-Host "  Repo: $($Script:WinUtilRepo)" -ForegroundColor DarkGray
 
     Write-Title "RESUMEN DEL EQUIPO"
@@ -1591,8 +1611,10 @@ $(if ($WinSATAssessed) {
 
 WINUTIL (puente — no aplicado por PC DASH):
 Preset sugerido: $WinUtilPreset
+Pasos:
+$(($WinUtilSteps | ForEach-Object { $_ }) -join "`n")
+Atajo: $WinUtilAutoCmd
 $(($WinUtilRecs | ForEach-Object { "- $_" }) -join "`n")
-Lanzar: irm $($Script:WinUtilUrl) | iex
 
 Sitio: $($Script:WebsiteUrl)
 Instagram: $($Script:InstagramUrl)
@@ -1774,9 +1796,15 @@ Get-CimInstance Win32_WinSAT</pre>
 "@
     }
 
-    $WinUtilHtml = "<p><strong>Preset sugerido:</strong> $(Escape-Html $WinUtilPreset)</p><p class='muted'>$(Escape-Html $WinUtilPresetWhy)</p><ul>" + (
+    $WinUtilStepsHtml = "<ol style='margin:8px 0 12px;padding-left:1.25rem;'>" + (
+        ($WinUtilSteps | ForEach-Object {
+            $t = $_ -replace '^\d+\)\s*', ''
+            "<li>" + (Escape-Html $t) + "</li>"
+        }) -join ""
+    ) + "</ol>"
+    $WinUtilHtml = "<p><strong>Preset sugerido:</strong> $(Escape-Html $WinUtilPreset)</p><p class='muted'>$(Escape-Html $WinUtilPresetWhy)</p><p><strong>Como aplicarlo:</strong></p>$WinUtilStepsHtml<p class='muted'>Atajo (Admin, sin GUI):</p><pre style=`"background:#f3f1ec;border:1px solid var(--line);border-radius:10px;padding:12px;overflow:auto;`">$(Escape-Html $WinUtilAutoCmd)</pre><ul>" + (
         ($WinUtilRecs | ForEach-Object { "<li>" + (Escape-Html $_) + "</li>" }) -join ""
-    ) + "</ul><p class='muted'>PC DASH no aplica tweaks. WinUtil (Chris Titus) es opcional y requiere Administrador. Creá un punto de restauracion antes.</p><p><a href=`"$(Escape-Html $Script:WinUtilRepo)`" target=`"_blank`" rel=`"noopener`">Repo WinUtil</a> · lanzar: <code>irm $(Escape-Html $Script:WinUtilUrl) | iex</code></p>"
+    ) + "</ul><p class='muted'>PC DASH no aplica tweaks. WinUtil es opcional.</p><p><a href=`"$(Escape-Html $Script:WinUtilRepo)`" target=`"_blank`" rel=`"noopener`">Repo WinUtil</a></p>"
 
     $Map = @{
         "{{LOGO}}"        = $Script:LogoDataUri
@@ -2141,28 +2169,58 @@ if ($Script:ConsoleUI -and -not $Script:NoWinUtilPrompt) {
     Write-Host ""
     Write-Host "  ── Optimizacion opcional (WinUtil) ──────────────────────────" -ForegroundColor DarkCyan
     Write-Host "  Preset sugerido: $WinUtilPreset" -ForegroundColor Cyan
+    Write-Host "  En la GUI: Tweaks > boton $WinUtilPreset > Run Tweaks" -ForegroundColor White
     Write-Host "  PC DASH no modifica el sistema. WinUtil es externo y requiere admin." -ForegroundColor DarkGray
     Write-Host ""
-    Write-Host "  [S] Abrir WinUtil como Administrador" -ForegroundColor White
+    Write-Host "  [S] Abrir WinUtil (GUI) como Administrador" -ForegroundColor White
+    Write-Host "  [A] Aplicar preset $WinUtilPreset automatico (sin GUI)" -ForegroundColor White
     Write-Host "  [N] Salir sin abrir" -ForegroundColor DarkGray
     Write-Host ""
 
     $Answer = $null
     try {
-        $Answer = Read-Host "  Abrir WinUtil ahora? (S/N)"
+        $Answer = Read-Host "  Opcion (S/A/N)"
     }
     catch {
         $Answer = "N"
     }
 
-    if ($Answer -match '^(S|s|Y|y|Si|SI|si)$') {
+    if ($Answer -match '^(A|a)$') {
         Write-Host ""
-        Write-Host "  Abriendo WinUtil (UAC)... revisa el preset $WinUtilPreset y crea restore point." -ForegroundColor Yellow
+        Write-Host "  Aplicando preset $WinUtilPreset via WinUtil (UAC)..." -ForegroundColor Yellow
+        Write-Host "  Recorda: Minimal no incluye restore point automatico; conviene crearlo antes." -ForegroundColor DarkGray
+        $Launch = @"
+`$Host.UI.RawUI.WindowTitle = 'WinUtil · Preset $WinUtilPreset'
+Write-Host 'PC DASH -> aplicando preset $WinUtilPreset' -ForegroundColor Cyan
+Write-Host 'Si podes, crea un punto de restauracion antes.' -ForegroundColor Yellow
+Write-Host ''
+$WinUtilAutoCmd
+"@
+        $Encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($Launch))
+        try {
+            Start-Process -FilePath "powershell.exe" -Verb RunAs -ArgumentList @(
+                "-NoProfile", "-ExecutionPolicy", "Bypass", "-NoExit", "-EncodedCommand", $Encoded
+            ) | Out-Null
+            Write-Host "  Solicitado. Si cancelaste UAC, corre en Admin:" -ForegroundColor DarkGray
+            Write-Host "  $WinUtilAutoCmd" -ForegroundColor White
+        }
+        catch {
+            Write-Host "  No se pudo elevar. En PowerShell Admin:" -ForegroundColor Yellow
+            Write-Host "  $WinUtilAutoCmd" -ForegroundColor White
+        }
+    }
+    elseif ($Answer -match '^(S|s|Y|y|Si|SI|si)$') {
+        Write-Host ""
+        Write-Host "  Abriendo WinUtil (UAC)..." -ForegroundColor Yellow
+        Write-Host "  Despues: Tweaks > $WinUtilPreset > Run Tweaks" -ForegroundColor Cyan
+        $StepsText = ($WinUtilSteps | ForEach-Object { "Write-Host '$_' -ForegroundColor White" }) -join "`n"
         $Launch = @"
 `$Host.UI.RawUI.WindowTitle = 'WinUtil · Chris Titus Tech'
 Write-Host 'PC DASH sugiere preset: $WinUtilPreset' -ForegroundColor Cyan
-Write-Host 'Creá un punto de restauracion antes de aplicar tweaks.' -ForegroundColor Yellow
+Write-Host 'Pasos:' -ForegroundColor Yellow
+$StepsText
 Write-Host ''
+Write-Host 'Abriendo WinUtil...' -ForegroundColor DarkCyan
 irm $($Script:WinUtilUrl) | iex
 "@
         $Encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($Launch))
@@ -2172,6 +2230,7 @@ irm $($Script:WinUtilUrl) | iex
             ) | Out-Null
             Write-Host "  WinUtil solicitado. Si cancelaste el UAC, corre manualmente:" -ForegroundColor DarkGray
             Write-Host "  irm $($Script:WinUtilUrl) | iex" -ForegroundColor White
+            Write-Host "  Luego: Tweaks > $WinUtilPreset > Run Tweaks" -ForegroundColor Cyan
         }
         catch {
             Write-Host "  No se pudo elevar. Ejecuta en PowerShell Admin:" -ForegroundColor Yellow
@@ -2179,7 +2238,9 @@ irm $($Script:WinUtilUrl) | iex
         }
     }
     else {
-        Write-Host "  OK — sin WinUtil. Cuando quieras: irm $($Script:WinUtilUrl) | iex" -ForegroundColor DarkGray
+        Write-Host "  OK — sin WinUtil. Cuando quieras:" -ForegroundColor DarkGray
+        Write-Host "  irm $($Script:WinUtilUrl) | iex" -ForegroundColor White
+        Write-Host "  o atajo: $WinUtilAutoCmd" -ForegroundColor DarkCyan
     }
     Write-Host ""
 }

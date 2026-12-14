@@ -89,14 +89,30 @@ PC DASH **recomienda** un preset segun el score/hallazgos y puede **abrir** WinU
 
 ### Al final del dashboard
 
-Si corre en consola interactiva, pregunta si queres abrir WinUtil como Administrador.  
+Si corre en consola interactiva:
+- **S** = abrir WinUtil (GUI)
+- **A** = aplicar el preset sugerido en automatico (sin GUI)
+- **N** = salir
+
 Preset tipico: `Minimal` (score alto) o `Standard` (pendientes). Evita `Advanced` a ciegas.
 
-### Manual (Admin)
+### Como aplicar Minimal / Standard (GUI)
+
+1. PowerShell **Admin**: `irm https://christitus.com/win | iex`
+2. Pestaña **Tweaks**
+3. Botón **Minimal** (o **Standard**) arriba
+4. Punto de restauracion (Minimal no lo incluye solo; crealo antes si podes)
+5. **Run Tweaks** abajo → esperar
+6. Reiniciar si pide → volver a correr PC DASH
+
+### Atajo automatico (Admin)
 
 ```powershell
-irm https://christitus.com/win | iex
+& ([ScriptBlock]::Create((irm https://christitus.com/win))) -Preset Minimal
 ```
 
-Antes de aplicar tweaks: crear un punto de restauracion.  
+```powershell
+& ([ScriptBlock]::Create((irm https://christitus.com/win))) -Preset Standard
+```
+
 Flujo recomendado: **medir (PC DASH) → decidir → aplicar (WinUtil) → volver a medir**.
