@@ -85,7 +85,8 @@ Get-CimInstance Win32_WinSAT | Select-Object WinSPRLevel, CPUScore, MemoryScore,
 ## WinUtil (puente ligero / opcional)
 
 [Chris Titus Tech WinUtil](https://github.com/ChrisTitusTech/winutil) aplica tweaks, installs y fixes.  
-PC DASH **recomienda** un preset segun el score/hallazgos y puede **abrir** WinUtil; no aplica cambios por su cuenta.
+PC DASH **recomienda** un preset segun el score/hallazgos y puede **abrir** WinUtil; no aplica cambios por su cuenta.  
+En cada scan **lee** registro y servicios y muestra si los tweaks persistentes de `Minimal` / `Standard` ya estan aplicados.
 
 ### Al final del dashboard
 
@@ -103,7 +104,7 @@ Preset tipico: `Minimal` (score alto) o `Standard` (pendientes). Evita `Advanced
 3. Botón **Minimal** (o **Standard**) arriba
 4. Punto de restauracion (Minimal no lo incluye solo; crealo antes si podes)
 5. **Run Tweaks** abajo → esperar
-6. Reiniciar si pide → volver a correr PC DASH
+6. Reiniciar si pide → volver a correr PC DASH (el scan detecta los tweaks ya aplicados)
 
 ### Atajo automatico (Admin)
 
@@ -115,4 +116,5 @@ Preset tipico: `Minimal` (score alto) o `Standard` (pendientes). Evita `Advanced
 & ([ScriptBlock]::Create((irm https://christitus.com/win))) -Preset Standard
 ```
 
-Flujo recomendado: **medir (PC DASH) → decidir → aplicar (WinUtil) → volver a medir**.
+Flujo recomendado: **medir (PC DASH) → decidir → aplicar (WinUtil) → volver a medir**.  
+Limpieza de disco, borrar temporales y crear el punto de restauracion son acciones de un solo uso: el scan confirma los tweaks que dejan estado fijo en el sistema.

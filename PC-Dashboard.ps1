@@ -1,7 +1,7 @@
 ﻿#Requires -Version 5.1
 
 # ================================================================
-# PC DASH v2.4.1
+# PC DASH v2.5.0
 # Hardware & Diagnostics Dashboard
 # Impulsado por Estero Software
 #
@@ -25,7 +25,7 @@ param(
 # ================================================================
 
 $ErrorActionPreference = "SilentlyContinue"
-$Script:Version = "2.4.1"
+$Script:Version = "2.5.0"
 $Script:Brand = "Estero Software"
 $Script:InstagramUrl = "https://instagram.com/estero.soft"
 $Script:WebsiteUrl = "https://esterosoft.vercel.app/"
@@ -225,6 +225,241 @@ function Escape-Html {
     param([string]$Text)
     if ($null -eq $Text) { return "" }
     return [System.Net.WebUtility]::HtmlEncode([string]$Text)
+}
+
+function Get-DashRegValue {
+    param(
+        [string]$Path,
+        [string]$Name
+    )
+    try {
+        if (-not (Test-Path -LiteralPath $Path)) { return $null }
+        $prop = Get-ItemProperty -LiteralPath $Path -Name $Name -ErrorAction SilentlyContinue
+        if ($null -eq $prop) { return $null }
+        return $prop.$Name
+    }
+    catch { return $null }
+}
+
+function Test-DashExpectedReg {
+    param(
+        [object]$Current,
+        [string]$Expected,
+        [switch]$HomeTelemetry
+    )
+    $exp = [string]$Expected
+    if ($exp -eq " " -or [string]::IsNullOrWhiteSpace($exp)) {
+        return ($null -eq $Current -or [string]$Current -eq "" -or [string]$Current -eq " ")
+    }
+    if ($null -eq $Current) { return $false }
+    if ($HomeTelemetry) {
+        $cur = [string]$Current
+        if ($cur -eq "0" -or $cur -eq "1") { return $true }
+    }
+    return ([string]$Current -eq $exp)
+}
+
+function Get-DashServiceStartType {
+    param([string]$Name)
+    try {
+        $svc = Get-Service -Name $Name -ErrorAction Stop
+        return [string]$svc.StartType
+    }
+    catch { return $null }
+}
+
+function Get-WinUtilTweakCatalog {
+    return @(
+        @{
+            Id = "WPFTweaksConsumerFeatures"; Name = "Consumer Features"; Presets = @("Minimal", "Standard"); Kind = "persistente"
+            Registry = @(
+                @{ Path = "HKLM:\SOFTWARE\Policies\Microsoft\Windows\CloudContent"; Name = "DisableWindowsConsumerFeatures"; Value = "1" }
+            )
+            Services = @()
+        }
+        @{
+            Id = "WPFTweaksWPBT"; Name = "WPBT (software OEM al boot)"; Presets = @("Minimal", "Standard"); Kind = "persistente"
+            Registry = @(
+                @{ Path = "HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager"; Name = "DisableWpbtExecution"; Value = "1" }
+            )
+            Services = @()
+        }
+        @{
+            Id = "WPFTweaksServices"; Name = "Servicios a Manual / Disabled"; Presets = @("Minimal", "Standard"); Kind = "persistente"
+            Registry = @()
+            Services = @(
+                @{ Name = "CscService"; StartupType = "Disabled" }
+                @{ Name = "DiagTrack"; StartupType = "Disabled" }
+                @{ Name = "MapsBroker"; StartupType = "Manual" }
+                @{ Name = "StorSvc"; StartupType = "Manual" }
+                @{ Name = "SharedAccess"; StartupType = "Disabled" }
+            )
+        }
+        @{
+            Id = "WPFTweaksTelemetry"; Name = "Telemetria"; Presets = @("Minimal", "Standard"); Kind = "persistente"
+            Registry = @(
+                @{ Path = "HKCU:\Software\Microsoft\Windows\CurrentVersion\AdvertisingInfo"; Name = "Enabled"; Value = "0" }
+                @{ Path = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Privacy"; Name = "TailoredExperiencesWithDiagnosticDataEnabled"; Value = "0" }
+                @{ Path = "HKCU:\Software\Microsoft\Speech_OneCore\Settings\OnlineSpeechPrivacy"; Name = "HasAccepted"; Value = "0" }
+                @{ Path = "HKCU:\Software\Microsoft\Input\TIPC"; Name = "Enabled"; Value = "0" }
+                @{ Path = "HKCU:\Software\Microsoft\InputPersonalization"; Name = "RestrictImplicitInkCollection"; Value = "1" }
+                @{ Path = "HKCU:\Software\Microsoft\InputPersonalization"; Name = "RestrictImplicitTextCollection"; Value = "1" }
+                @{ Path = "HKCU:\Software\Microsoft\InputPersonalization\TrainedDataStore"; Name = "HarvestContacts"; Value = "0" }
+                @{ Path = "HKCU:\Software\Microsoft\Personalization\Settings"; Name = "AcceptedPrivacyPolicy"; Value = "0" }
+                @{ Path = "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\DataCollection"; Name = "AllowTelemetry"; Value = "0"; HomeMin = $true }
+                @{ Path = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced"; Name = "Start_TrackProgs"; Value = "0" }
+                @{ Path = "HKLM:\SOFTWARE\Policies\Microsoft\Windows\System"; Name = "PublishUserActivities"; Value = "0" }
+                @{ Path = "HKCU:\Software\Microsoft\Siuf\Rules"; Name = "NumberOfSIUFInPeriod"; Value = "0" }
+                @{ Path = "HKCU:\Software\Microsoft\Siuf\Rules"; Name = "PeriodInNanoSeconds"; Value = " " }
+            )
+            Services = @(
+                @{ Name = "DiagTrack"; StartupType = "Disabled" }
+                @{ Name = "WerSvc"; StartupType = "Disabled" }
+            )
+        }
+        @{
+            Id = "WPFTweaksActivity"; Name = "Historial de actividad"; Presets = @("Standard"); Kind = "persistente"
+            Registry = @(
+                @{ Path = "HKLM:\SOFTWARE\Policies\Microsoft\Windows\System"; Name = "EnableActivityFeed"; Value = "1" }
+                @{ Path = "HKLM:\SOFTWARE\Policies\Microsoft\Windows\System"; Name = "PublishUserActivities"; Value = "0" }
+                @{ Path = "HKLM:\SOFTWARE\Policies\Microsoft\Windows\System"; Name = "UploadUserActivities"; Value = "0" }
+            )
+            Services = @()
+        }
+        @{
+            Id = "WPFTweaksDisableExplorerAutoDiscovery"; Name = "Explorer sin auto-descubrimiento"; Presets = @("Standard"); Kind = "persistente"
+            Registry = @(
+                @{ Path = "HKCU:\Software\Classes\Local Settings\Software\Microsoft\Windows\Shell\Bags\AllFolders\Shell"; Name = "FolderType"; Value = "NotSpecified" }
+            )
+            Services = @()
+        }
+        @{
+            Id = "WPFTweaksLocation"; Name = "Ubicacion"; Presets = @("Standard"); Kind = "persistente"
+            Registry = @(
+                @{ Path = "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\location"; Name = "Value"; Value = "Deny" }
+                @{ Path = "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Sensor\Overrides\{BFA794E4-F964-4FDB-90F6-51056BFE4B44}"; Name = "SensorPermissionState"; Value = "0" }
+                @{ Path = "HKLM:\SYSTEM\Maps"; Name = "AutoUpdateEnabled"; Value = "0" }
+            )
+            Services = @(
+                @{ Name = "lfsvc"; StartupType = "Disabled" }
+            )
+        }
+        @{
+            Id = "WPFTweaksDeliveryOptimization"; Name = "Delivery Optimization"; Presets = @("Standard"); Kind = "persistente"
+            Registry = @(
+                @{ Path = "HKLM:\SOFTWARE\Policies\Microsoft\Windows\DeliveryOptimization"; Name = "DODownloadMode"; Value = "0" }
+            )
+            Services = @()
+        }
+        @{
+            Id = "WPFTweaksEndTaskOnTaskbar"; Name = "Finalizar tarea en barra"; Presets = @("Standard"); Kind = "persistente"
+            Registry = @(
+                @{ Path = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced\TaskbarDeveloperSettings"; Name = "TaskbarEndTask"; Value = "1" }
+            )
+            Services = @()
+        }
+        @{
+            Id = "WPFTweaksRestorePoint"; Name = "Frecuencia de punto de restauracion"; Presets = @("Standard"); Kind = "persistente"
+            Registry = @(
+                @{ Path = "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore"; Name = "SystemRestorePointCreationFrequency"; Value = "0" }
+            )
+            Services = @()
+        }
+        @{
+            Id = "WPFTweaksDiskCleanup"; Name = "Limpieza de disco"; Presets = @("Standard"); Kind = "puntual"
+            Registry = @(); Services = @()
+        }
+        @{
+            Id = "WPFTweaksDeleteTempFiles"; Name = "Borrar temporales"; Presets = @("Standard"); Kind = "puntual"
+            Registry = @(); Services = @()
+        }
+    )
+}
+
+function Get-WinUtilTweakStatus {
+    param(
+        [hashtable]$Tweak,
+        [switch]$IsHomeEdition
+    )
+
+    if ($Tweak.Kind -eq "puntual") {
+        return [PSCustomObject]@{
+            Id       = $Tweak.Id
+            Name     = $Tweak.Name
+            Presets  = @($Tweak.Presets)
+            Kind     = "puntual"
+            State    = "Puntual"
+            Matched  = 0
+            Total    = 0
+            Detail   = "Accion de un solo uso; no deja un estado fijo para confirmar despues."
+        }
+    }
+
+    $matched = 0
+    $total = 0
+    $misses = New-Object System.Collections.Generic.List[string]
+
+    foreach ($reg in @($Tweak.Registry)) {
+        $total++
+        $current = Get-DashRegValue -Path $reg.Path -Name $reg.Name
+        $homeTel = [bool]$reg.HomeMin -and $IsHomeEdition
+        if (Test-DashExpectedReg -Current $current -Expected $reg.Value -HomeTelemetry:$homeTel) {
+            $matched++
+        }
+        else {
+            $misses.Add([string]$reg.Name) | Out-Null
+        }
+    }
+
+    foreach ($svc in @($Tweak.Services)) {
+        $start = Get-DashServiceStartType -Name $svc.Name
+        if ($null -eq $start) { continue }
+        $total++
+        if ($start -eq $svc.StartupType) { $matched++ }
+        else {
+            $misses.Add("$($svc.Name)=$start") | Out-Null
+        }
+    }
+
+    $state = "Pendiente"
+    if ($total -gt 0 -and $matched -eq $total) { $state = "Aplicado" }
+    elseif ($matched -gt 0) { $state = "Parcial" }
+
+    $detail = "$matched / $total checks"
+    if ($misses.Count -gt 0) {
+        $detail = "$detail · falta: $($misses -join ', ')"
+    }
+    return [PSCustomObject]@{
+        Id       = $Tweak.Id
+        Name     = $Tweak.Name
+        Presets  = @($Tweak.Presets)
+        Kind     = "persistente"
+        State    = $state
+        Matched  = $matched
+        Total    = $total
+        Detail   = $detail
+    }
+}
+
+function Get-WinUtilPresetCoverage {
+    param(
+        [object[]]$Results,
+        [string]$Preset
+    )
+    $items = @($Results | Where-Object { $_.Kind -eq "persistente" -and ($_.Presets -contains $Preset) })
+    $applied = @($items | Where-Object { $_.State -eq "Aplicado" }).Count
+    $partial = @($items | Where-Object { $_.State -eq "Parcial" }).Count
+    $pending = @($items | Where-Object { $_.State -eq "Pendiente" }).Count
+    $complete = ($items.Count -gt 0 -and $applied -eq $items.Count)
+    return [PSCustomObject]@{
+        Preset   = $Preset
+        Total    = $items.Count
+        Applied  = $applied
+        Partial  = $partial
+        Pending  = $pending
+        Complete = $complete
+        Summary  = "$applied / $($items.Count) persistentes aplicados"
+    }
 }
 
 function Invoke-ParallelCollect {
@@ -891,6 +1126,54 @@ elseif ($null -ne $WinSATDisk -and [double]$WinSATDisk -gt 0 -and [double]$WinSA
 $WinUtilRecs = @($WinUtilRecs | Select-Object -Unique)
 
 # ================================================================
+# DETECCION DE TWEAKS YA APLICADOS (solo lectura)
+# ================================================================
+
+Show-CollectProgress 92 "Revisando tweaks de WinUtil ya aplicados..."
+$IsHomeEdition = [string]$OS.Caption -match "Home|Core"
+$WinUtilTweakResults = @(
+    foreach ($TweakDef in @(Get-WinUtilTweakCatalog)) {
+        Get-WinUtilTweakStatus -Tweak $TweakDef -IsHomeEdition:$IsHomeEdition
+    }
+)
+$WinUtilMinimalCoverage = Get-WinUtilPresetCoverage -Results $WinUtilTweakResults -Preset "Minimal"
+$WinUtilStandardCoverage = Get-WinUtilPresetCoverage -Results $WinUtilTweakResults -Preset "Standard"
+$WinUtilSuggestedCoverage = if ($WinUtilPreset -eq "Minimal") { $WinUtilMinimalCoverage } else { $WinUtilStandardCoverage }
+$WinUtilPresetAlreadyApplied = [bool]$WinUtilSuggestedCoverage.Complete
+
+if ($WinUtilPresetAlreadyApplied) {
+    $WinUtilPresetWhy = "El preset $WinUtilPreset ya se detecta aplicado en este equipo."
+}
+elseif ($WinUtilSuggestedCoverage.Applied -gt 0 -or $WinUtilSuggestedCoverage.Partial -gt 0) {
+    $WinUtilPresetWhy = "$($WinUtilSuggestedCoverage.Summary). Faltan tweaks del preset $WinUtilPreset."
+}
+
+$WinUtilDetectNote = if ($WinUtilMinimalCoverage.Complete -and $WinUtilStandardCoverage.Complete) {
+    "Minimal y Standard ya estan aplicados (tweaks persistentes)."
+}
+elseif ($WinUtilStandardCoverage.Complete) {
+    "Standard ya esta aplicado (tweaks persistentes)."
+}
+elseif ($WinUtilMinimalCoverage.Complete) {
+    "Minimal ya esta aplicado. Standard: $($WinUtilStandardCoverage.Summary)."
+}
+else {
+    "Minimal: $($WinUtilMinimalCoverage.Summary). Standard: $($WinUtilStandardCoverage.Summary)."
+}
+
+$WinUtilRecs = @($WinUtilRecs | Where-Object { $_ -notmatch "^Preset sugerido:" })
+$WinUtilRecs = @(
+    "Preset sugerido: $WinUtilPreset — $WinUtilPresetWhy"
+    "Estado detectado: $WinUtilDetectNote"
+) + @($WinUtilRecs)
+
+if ($WinUtilPresetAlreadyApplied) {
+    $WinUtilRecs += "No hace falta volver a correr $WinUtilPreset. El scan lee registro y servicios; no modifica nada."
+}
+
+$WinUtilRecs = @($WinUtilRecs | Select-Object -Unique)
+
+# ================================================================
 # BASELINE (comparar con ultimo scan)
 # ================================================================
 
@@ -990,12 +1273,30 @@ $ReportObject = [ordered]@{
     }
     winutil = [ordered]@{
         suggestedPreset = $WinUtilPreset
+        suggestedAlreadyApplied = $WinUtilPresetAlreadyApplied
+        detected        = [ordered]@{
+            note     = $WinUtilDetectNote
+            minimal  = $WinUtilMinimalCoverage
+            standard = $WinUtilStandardCoverage
+            tweaks   = @($WinUtilTweakResults | ForEach-Object {
+                [ordered]@{
+                    id      = $_.Id
+                    name    = $_.Name
+                    presets = @($_.Presets)
+                    kind    = $_.Kind
+                    state   = $_.State
+                    matched = $_.Matched
+                    total   = $_.Total
+                    detail  = $_.Detail
+                }
+            })
+        }
         recommendations = @($WinUtilRecs)
         steps           = @($WinUtilSteps)
         autoCommand     = $WinUtilAutoCmd
         launchUrl       = $Script:WinUtilUrl
         repoUrl         = $Script:WinUtilRepo
-        note            = "Puente ligero: PC DASH no aplica tweaks."
+        note            = "Puente ligero: PC DASH no aplica tweaks. El scan detecta tweaks ya aplicados."
     }
     windows = [ordered]@{
         caption = $OS.Caption
@@ -1484,6 +1785,26 @@ if ($Script:ConsoleUI) {
 
     Write-Title "OPTIMIZACION (WINUTIL — OPCIONAL)"
     Write-Host ""
+    Write-Host "  Tweaks detectados (solo lectura):" -ForegroundColor Yellow
+    Write-Status "Minimal" $WinUtilMinimalCoverage.Summary $(if ($WinUtilMinimalCoverage.Complete) { "OK" } elseif ($WinUtilMinimalCoverage.Applied -gt 0) { "WARN" } else { "INFO" })
+    Write-Status "Standard" $WinUtilStandardCoverage.Summary $(if ($WinUtilStandardCoverage.Complete) { "OK" } elseif ($WinUtilStandardCoverage.Applied -gt 0) { "WARN" } else { "INFO" })
+    foreach ($Tw in $WinUtilTweakResults) {
+        if ($Tw.Kind -eq "puntual") {
+            Write-Status $Tw.Name "Accion puntual — no verificable despues" "INFO"
+        }
+        elseif ($Tw.State -eq "Aplicado") {
+            Write-Status $Tw.Name "Aplicado" "OK"
+        }
+        elseif ($Tw.State -eq "Parcial") {
+            Write-Status $Tw.Name "Parcial ($($Tw.Detail))" "WARN"
+        }
+        else {
+            Write-Status $Tw.Name "Pendiente ($($Tw.Detail))" "INFO"
+        }
+    }
+    Write-Host ""
+    Write-Host "  $WinUtilDetectNote" -ForegroundColor DarkGray
+    Write-Host ""
     Write-Host "  Preset sugerido : " -NoNewline -ForegroundColor DarkGray
     Write-Host $WinUtilPreset -ForegroundColor Cyan
     Write-Host "  $($WinUtilPresetWhy)" -ForegroundColor DarkGray
@@ -1610,6 +1931,10 @@ $(if ($WinSATAssessed) {
 })
 
 WINUTIL (puente — no aplicado por PC DASH):
+Estado detectado: $WinUtilDetectNote
+Minimal: $($WinUtilMinimalCoverage.Summary)
+Standard: $($WinUtilStandardCoverage.Summary)
+$(($WinUtilTweakResults | ForEach-Object { "- $($_.Name): $($_.State) ($($_.Detail))" }) -join "`n")
 Preset sugerido: $WinUtilPreset
 Pasos:
 $(($WinUtilSteps | ForEach-Object { $_ }) -join "`n")
@@ -1802,9 +2127,14 @@ Get-CimInstance Win32_WinSAT</pre>
             "<li>" + (Escape-Html $t) + "</li>"
         }) -join ""
     ) + "</ol>"
-    $WinUtilHtml = "<p><strong>Preset sugerido:</strong> $(Escape-Html $WinUtilPreset)</p><p class='muted'>$(Escape-Html $WinUtilPresetWhy)</p><p><strong>Como aplicarlo:</strong></p>$WinUtilStepsHtml<p class='muted'>Atajo (Admin, sin GUI):</p><pre style=`"background:#f3f1ec;border:1px solid var(--line);border-radius:10px;padding:12px;overflow:auto;`">$(Escape-Html $WinUtilAutoCmd)</pre><ul>" + (
+    $WinUtilTweakRows = ($WinUtilTweakResults | ForEach-Object {
+        $state = if ($_.Kind -eq "puntual") { "Puntual" } else { $_.State }
+        "<tr><td>$(Escape-Html $_.Name)</td><td>$(Escape-Html $state)</td><td>$(Escape-Html $_.Detail)</td></tr>"
+    }) -join ""
+    $WinUtilDetectHtml = "<p><strong>Estado detectado:</strong> $(Escape-Html $WinUtilDetectNote)</p><p class='muted'>Minimal: $(Escape-Html $WinUtilMinimalCoverage.Summary) · Standard: $(Escape-Html $WinUtilStandardCoverage.Summary)</p><table><thead><tr><th>Tweak</th><th>Estado</th><th>Detalle</th></tr></thead><tbody>$WinUtilTweakRows</tbody></table>"
+    $WinUtilHtml = "$WinUtilDetectHtml<p><strong>Preset sugerido:</strong> $(Escape-Html $WinUtilPreset)</p><p class='muted'>$(Escape-Html $WinUtilPresetWhy)</p><p><strong>Como aplicarlo:</strong></p>$WinUtilStepsHtml<p class='muted'>Atajo (Admin, sin GUI):</p><pre style=`"background:#f3f1ec;border:1px solid var(--line);border-radius:10px;padding:12px;overflow:auto;`">$(Escape-Html $WinUtilAutoCmd)</pre><ul>" + (
         ($WinUtilRecs | ForEach-Object { "<li>" + (Escape-Html $_) + "</li>" }) -join ""
-    ) + "</ul><p class='muted'>PC DASH no aplica tweaks. WinUtil es opcional.</p><p><a href=`"$(Escape-Html $Script:WinUtilRepo)`" target=`"_blank`" rel=`"noopener`">Repo WinUtil</a></p>"
+    ) + "</ul><p class='muted'>PC DASH no aplica tweaks. El informe lee si ya estan aplicados. WinUtil es opcional.</p><p><a href=`"$(Escape-Html $Script:WinUtilRepo)`" target=`"_blank`" rel=`"noopener`">Repo WinUtil</a></p>"
 
     $Map = @{
         "{{LOGO}}"        = $Script:LogoDataUri
@@ -2168,8 +2498,14 @@ Get-CimInstance Win32_WinSAT</pre>
 if ($Script:ConsoleUI -and -not $Script:NoWinUtilPrompt) {
     Write-Host ""
     Write-Host "  ── Optimizacion opcional (WinUtil) ──────────────────────────" -ForegroundColor DarkCyan
+    Write-Host "  $WinUtilDetectNote" -ForegroundColor $(if ($WinUtilPresetAlreadyApplied) { "Green" } else { "DarkGray" })
     Write-Host "  Preset sugerido: $WinUtilPreset" -ForegroundColor Cyan
-    Write-Host "  En la GUI: Tweaks > boton $WinUtilPreset > Run Tweaks" -ForegroundColor White
+    if ($WinUtilPresetAlreadyApplied) {
+        Write-Host "  Este preset ya se detecta aplicado. Abrir WinUtil queda opcional." -ForegroundColor Green
+    }
+    else {
+        Write-Host "  En la GUI: Tweaks > boton $WinUtilPreset > Run Tweaks" -ForegroundColor White
+    }
     Write-Host "  PC DASH no modifica el sistema. WinUtil es externo y requiere admin." -ForegroundColor DarkGray
     Write-Host ""
     Write-Host "  [S] Abrir WinUtil (GUI) como Administrador" -ForegroundColor White
