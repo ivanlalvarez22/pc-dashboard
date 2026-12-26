@@ -53,68 +53,43 @@ powershell -ExecutionPolicy Bypass -File .\PC-Dashboard.ps1 -Full -ExportHtml
 
 ---
 
-## WinSAT (aparte del dashboard)
+## WinSAT
 
-PC DASH **lee** el ultimo assessment (`Get-CimInstance Win32_WinSAT`) si existe.  
-**No** ejecuta el benchmark formal (stress, varios minutos, requiere admin).
-
-### Regenerar el assessment (Admin)
-
-Abrí **PowerShell como Administrador** y corre:
-
-```powershell
-winsat formal
-```
-
-Cuando termine, lee los scores:
-
-```powershell
-Get-CimInstance Win32_WinSAT
-```
-
-Luego volvé a correr PC DASH: el informe mostrará CPU / Memoria / Graficos / D3D / Disco y el indice WEI (SPR).
-
-### Solo lectura rapida
+PC DASH muestra estos scores en la seccion **WINSAT (ultimo assessment)**.  
+Para leerlos sueltos, copia y pega:
 
 ```powershell
 Get-CimInstance Win32_WinSAT | Select-Object WinSPRLevel, CPUScore, MemoryScore, GraphicsScore, D3DScore, DiskScore
 ```
 
+```powershell
+(Get-CimInstance Win32_WinSAT).WinSPRLevel
+(Get-CimInstance Win32_WinSAT).CPUScore
+(Get-CimInstance Win32_WinSAT).MemoryScore
+(Get-CimInstance Win32_WinSAT).GraphicsScore
+(Get-CimInstance Win32_WinSAT).D3DScore
+(Get-CimInstance Win32_WinSAT).DiskScore
+```
+
+Para volver a medir, PowerShell **Admin**:
+
+```powershell
+winsat formal
+```
+
 ---
 
-## WinUtil (puente ligero / opcional)
+## WinUtil
 
-[Chris Titus Tech WinUtil](https://github.com/ChrisTitusTech/winutil) aplica tweaks, installs y fixes.  
-PC DASH **recomienda** un preset segun el score/hallazgos y puede **abrir** WinUtil; no aplica cambios por su cuenta.  
-En cada scan **lee** registro y servicios y muestra si los tweaks persistentes de `Minimal` / `Standard` ya estan aplicados.
+Al terminar el scan, en consola:
+- **S** abre WinUtil
+- **A** aplica el preset sugerido
+- **N** sale
 
-### Al final del dashboard
-
-Si corre en consola interactiva:
-- **S** = abrir WinUtil (GUI)
-- **A** = aplicar el preset sugerido en automatico (sin GUI)
-- **N** = salir
-
-Preset tipico: `Minimal` (score alto) o `Standard` (pendientes). Evita `Advanced` a ciegas.
-
-### Como aplicar Minimal / Standard (GUI)
-
-1. PowerShell **Admin**: `irm https://christitus.com/win | iex`
-2. Pestaña **Tweaks**
-3. Botón **Minimal** (o **Standard**) arriba
-4. Punto de restauracion (Minimal no lo incluye solo; crealo antes si podes)
-5. **Run Tweaks** abajo → esperar
-6. Reiniciar si pide → volver a correr PC DASH (el scan detecta los tweaks ya aplicados)
-
-### Atajo automatico (Admin)
+Para abrirlo a mano (PowerShell **Admin**):
 
 ```powershell
-& ([ScriptBlock]::Create((irm https://christitus.com/win))) -Preset Minimal
+irm https://christitus.com/win | iex
 ```
 
-```powershell
-& ([ScriptBlock]::Create((irm https://christitus.com/win))) -Preset Standard
-```
-
-Flujo recomendado: **medir (PC DASH) → decidir → aplicar (WinUtil) → volver a medir**.  
-Limpieza de disco, borrar temporales y crear el punto de restauracion son acciones de un solo uso: el scan confirma los tweaks que dejan estado fijo en el sistema.
+PC DASH no aplica tweaks. El scan solo detecta si `Minimal` / `Standard` ya estan aplicados.
