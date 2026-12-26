@@ -59,16 +59,7 @@ PC DASH muestra estos scores en la seccion **WINSAT (ultimo assessment)**.
 Para leerlos sueltos, copia y pega:
 
 ```powershell
-Get-CimInstance Win32_WinSAT | Select-Object WinSPRLevel, CPUScore, MemoryScore, GraphicsScore, D3DScore, DiskScore
-```
-
-```powershell
-(Get-CimInstance Win32_WinSAT).WinSPRLevel
-(Get-CimInstance Win32_WinSAT).CPUScore
-(Get-CimInstance Win32_WinSAT).MemoryScore
-(Get-CimInstance Win32_WinSAT).GraphicsScore
-(Get-CimInstance Win32_WinSAT).D3DScore
-(Get-CimInstance Win32_WinSAT).DiskScore
+Get-CimInstance Win32_WinSAT
 ```
 
 Para volver a medir, PowerShell **Admin**:
